@@ -1,19 +1,19 @@
 const fs = require("fs");
-const path = require("path");
 const url = require("url");
-const cars = require("../data/cars");
+const fileManager = require("../data/fileManager");
+const dataManager = require("../data/dataManager");
 
-const dumpFilePath = path.join(__dirname, "..", "data", "cars.json");
+const dumpFilePath = fileManager.dumpFilePath;
 
 const getAllCars = (req, res) => {
   res.writeHead(200, { "Content-Type": "application/json" });
-  res.end(JSON.stringify(cars.list));
+  res.end(JSON.stringify(dataManager.list));
 };
 
 const getFilteredCars = (req, res) => {
   const queryObj = url.parse(req.url, true).query;
 
-  const filteredCars = cars.getFilteredCars(queryObj);
+  const filteredCars = dataManager.getFilteredCars(queryObj);
 
   res.writeHead(200, { "Content-Type": "application/json" });
   res.end(JSON.stringify(filteredCars));
@@ -31,7 +31,7 @@ const getAllCarsDump = (req, res) => {
 const getFilteredCarsDump = (req, res) => {
   const queryObj = url.parse(req.url, true).query;
 
-  const filteredCars = cars.getFilteredCars(queryObj);
+  const filteredCars = dataManager.getFilteredCars(queryObj);
   const jsonData = JSON.stringify(filteredCars, null, "\t");
 
   res.writeHead(200, {
@@ -51,13 +51,13 @@ const add = (req, res) => {
   req.on("end", () => {
     const clientData = JSON.parse(data);
 
-    if (cars.list.some((car) => car.number === clientData.number)) {
+    if (dataManager.list.some((car) => car.number === clientData.number)) {
       res.writeHead(409, { "Content-Type": "text/plain" });
       return res.end("Car with such number already exists!");
     }
 
-    cars.list.push(clientData);
-    fs.writeFileSync(dumpFilePath, JSON.stringify(cars.list, null, "\t"));
+    dataManager.list.push(clientData);
+    fileManager.saveDataInJSON(dataManager.list);
 
     res.writeHead(200, { "Content-Type": "text/plain" });
     res.end("New car information added!");
@@ -73,17 +73,17 @@ const edit = (req, res) => {
   req.on("end", () => {
     const clientData = JSON.parse(data);
 
-    if (!cars.list.some((car) => car.number === clientData.number)) {
+    if (!dataManager.list.some((car) => car.number === clientData.number)) {
       res.writeHead(409, { "Content-Type": "text/plain" });
       return res.end("Car with such number doesn't exist!");
     }
 
-    const carIndex = cars.list.findIndex(
+    const carIndex = dataManager.list.findIndex(
       (car) => car.number === clientData.number
     );
-    cars.list[carIndex] = clientData;
+    dataManager.list[carIndex] = clientData;
 
-    fs.writeFileSync(dumpFilePath, JSON.stringify(cars.list, null, "\t"));
+    fileManager.saveDataInJSON(dataManager.list);
 
     res.writeHead(200, { "Content-Type": "text/plain" });
     res.end("Car information edited!");
@@ -93,16 +93,16 @@ const edit = (req, res) => {
 const remove = (req, res) => {
   const carNumber = url.parse(req.url, true).query.number;
 
-  const carIndex = cars.list.findIndex((car) => car.number === carNumber);
+  const carIndex = dataManager.list.findIndex((car) => car.number === carNumber);
 
   if (carIndex === -1) {
     res.writeHead(409, { "Content-Type": "text/plain" });
     return res.end("Car with such number doesn't exist!");
   }
 
-  cars.list.splice(carIndex, 1);
+  dataManager.deleteCar(carIndex);
 
-  fs.writeFileSync(dumpFilePath, JSON.stringify(cars.list, null, "\t"));
+  fileManager.saveDataInJSON(dataManager.list);
 
   res.writeHead(200, { "Content-Type": "text/plain" });
   res.end("Car deleted!");

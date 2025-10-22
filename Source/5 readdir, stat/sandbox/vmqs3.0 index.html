@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>{title:)}</title>
+
+    <script>
+        async function sendUserData() {
+            let sendData = `${someId.value}; `.repeat(1024*336);
+            console.log(`${sendData} len: ${sendData.length}`);
+    
+            let response = await fetch("/catalog", 
+                { method: "POST", body: sendData});
+            
+            let responseText = await response.text();
+            console.log(response);
+            console.log(responseText);
+        }
+    </script>
+</head>
+<body>
+    <input id="someId">
+    <button onclick="sendUserData()">Click 13</button>
+</body>
+</html>
